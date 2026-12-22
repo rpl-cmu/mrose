@@ -43,6 +43,10 @@ struct Params {
   double init_thres;
   Eigen::Vector3d init_bias_acc;
   Eigen::Vector3d init_bias_gyro;
+  // Initial state without the static initializer (use_static_init: false):
+  // IMU orientation in the world frame (z up) and world-frame velocity.
+  Eigen::Quaterniond init_rotation = Eigen::Quaterniond::Identity();
+  Eigen::Vector3d init_velocity = Eigen::Vector3d::Zero();
 
   // imu
   Eigen::Matrix4d T_i_b;
