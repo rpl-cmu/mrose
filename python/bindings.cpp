@@ -57,6 +57,7 @@ NB_MODULE(_core, m) {
   nb::class_<rplrio::Params>(m, "Params")
       .def(nb::init<>())
       .def_rw("lag", &rplrio::Params::lag)
+      .def_rw("min_keyframe_dt", &rplrio::Params::min_keyframe_dt)
       .def_rw("bv_use_huber", &rplrio::Params::bv_use_huber)
       .def_rw("bv_huber_k", &rplrio::Params::bv_huber_k)
       .def_rw("marginalization_sigma", &rplrio::Params::marginalization_sigma)
@@ -71,6 +72,7 @@ NB_MODULE(_core, m) {
       .def_rw("gyro_noise", &rplrio::Params::gyro_noise)
       .def_rw("gyro_rw", &rplrio::Params::gyro_rw)
       .def_rw("gravity", &rplrio::Params::gravity)
+      .def_rw("bias_integration_cov", &rplrio::Params::bias_integration_cov)
       .def_rw("doppler_inlier_thresh", &rplrio::Params::doppler_inlier_thresh)
       .def_rw("radars", &rplrio::Params::radars)
       .def_rw("radar_list", &rplrio::Params::radar_list)
@@ -83,8 +85,7 @@ NB_MODULE(_core, m) {
       .def_rw("acc", &rplrio::IMU::acc)
       .def_rw("gyro", &rplrio::IMU::gyro)
       .def_rw("stamp", &rplrio::IMU::stamp);
-    
-  
+
   nb::class_<RadarVelocityEstimatorBase>(m, "RadarVelocityEstimatorBase")
       .def("set_initial_velocity",
            &RadarVelocityEstimatorBase::set_initial_velocity)
@@ -92,15 +93,15 @@ NB_MODULE(_core, m) {
       .def("set_doppler_sigma", &RadarVelocityEstimatorBase::set_doppler_sigma)
       .def("set_cauchy_scale", &RadarVelocityEstimatorBase::set_cauchy_scale);
 
+  nb::class_<RadarVelocityEstimatorCeres, RadarVelocityEstimatorBase>(
+      m, "RadarVelocityEstimatorCeres")
+      .def(nb::init<std::optional<ceres::Solver::Options>>(),
+           "options"_a = std::nullopt);
 
-    nb::class_<RadarVelocityEstimatorCeres, RadarVelocityEstimatorBase>(m, "RadarVelocityEstimatorCeres")
-        .def(nb::init<std::optional<ceres::Solver::Options>>(),
-                "options"_a = std::nullopt);
-
-    nb::class_<RadarVelocityEstimatorEigen, RadarVelocityEstimatorBase>(m, "RadarVelocityEstimatorEigen")
-        .def(nb::init<int, float, double>(),
-                "max_iterations"_a = 10, "min_pt_dist"_a = 0.1f, "convergence_tol"_a = 1e-7);
-
+  nb::class_<RadarVelocityEstimatorEigen, RadarVelocityEstimatorBase>(
+      m, "RadarVelocityEstimatorEigen")
+      .def(nb::init<int, float, double>(), "max_iterations"_a = 10,
+           "min_pt_dist"_a = 0.1f, "convergence_tol"_a = 1e-7);
 
   nb::class_<rplrio::Keyframe>(m, "Keyframe")
       .def_ro("stamp", &rplrio::Keyframe::stamp)

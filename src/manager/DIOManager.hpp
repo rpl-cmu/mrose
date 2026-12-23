@@ -60,7 +60,8 @@ private:
                   const Eigen::Vector3d &bias_gyro, const double &stamp);
   void update();
 
-  std::shared_ptr<Keyframe> optimize(const Radar &radar, const IMU &imu);
+  std::shared_ptr<Keyframe> optimize(const Radar &radar, const IMU &imu,
+                                     bool new_keyframe);
 
 public:
   DIOManager(rplrio::Params params,

@@ -32,7 +32,9 @@ struct RadarParams {
 struct Params {
   // odom
   double lag;
-  double min_keyframe_dt;
+  // Minimum IMU time (s) between keyframes. 0: new keyframe for every radar
+  // frame that has new IMU samples.
+  double min_keyframe_dt = 0.0;
   bool bv_use_huber;
   double bv_huber_k;
   Eigen::VectorXd marginalization_sigma;
@@ -53,6 +55,9 @@ struct Params {
   double gyro_noise;
   double gyro_rw;
   double gravity;
+  // Bias uncertainty during preintegration, added to the accelerometer and
+  // gyroscope noise covariances.
+  double bias_integration_cov = 1e-5;
 
   // radar
   double doppler_inlier_thresh;

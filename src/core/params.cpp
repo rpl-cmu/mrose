@@ -6,15 +6,15 @@ namespace rplrio {
 
 ImuParam_ptr imuParams(Params param) // EPSON G364
 {
-  Eigen::Matrix3d measured_acc_cov = gtsam::I_3x3 * pow(param.acc_noise, 2);
-  Eigen::Matrix3d measured_omega_cov = gtsam::I_3x3 * pow(param.gyro_noise, 2);
+  Eigen::Matrix3d measured_acc_cov =
+      gtsam::I_3x3 * (pow(param.acc_noise, 2) + param.bias_integration_cov);
+  Eigen::Matrix3d measured_omega_cov =
+      gtsam::I_3x3 * (pow(param.gyro_noise, 2) + param.bias_integration_cov);
   Eigen::Matrix3d integration_error_cov =
       gtsam::I_3x3 *
       1e-8; // error committed in integrating position from velocities
   Eigen::Matrix3d bias_acc_cov = gtsam::I_3x3 * pow(param.acc_rw, 2);
   Eigen::Matrix3d bias_omega_cov = gtsam::I_3x3 * pow(param.gyro_rw, 2);
-  Eigen::Matrix<double, 6, 6> bias_acc_omega_init =
-      gtsam::I_6x6 * 1e-5; // error in the bias used for preintegration
 
   auto p = gtsam::PreintegratedCombinedMeasurements::Params::MakeSharedU(
       param.gravity);
@@ -29,7 +29,6 @@ ImuParam_ptr imuParams(Params param) // EPSON G364
   // PreintegrationCombinedMeasurements params:
   p->biasAccCovariance = bias_acc_cov;     // acc bias in continuous
   p->biasOmegaCovariance = bias_omega_cov; // gyro bias in continuous
-  p->biasAccOmegaInt = bias_acc_omega_init;
 
   return p;
 }
@@ -45,6 +44,9 @@ Params get_params(const std::string &cfg_path) {
   param.gyro_noise = config[imu_]["gyroscope_noise_density"].as<double>();
   param.gyro_rw = config[imu_]["gyroscope_random_walk"].as<double>();
   param.gravity = config[imu_]["gravity"].as<double>();
+  if (config[imu_]["bias_integration_cov"])
+    param.bias_integration_cov =
+        config[imu_]["bias_integration_cov"].as<double>();
 
   auto T_i_b_node = config[imu_]["T_i_b"];
   for (size_t i = 0; i < 4; ++i)
@@ -84,9 +86,8 @@ Params get_params(const std::string &cfg_path) {
                          ? config["odom"]["two_d_only"].as<bool>()
                          : false;
 
-  param.min_keyframe_dt = config["odom"]["min_keyframe_dt"]
-                              ? config["odom"]["min_keyframe_dt"].as<double>()
-                              : 0.002;
+  if (config["odom"]["min_keyframe_dt"])
+    param.min_keyframe_dt = config["odom"]["min_keyframe_dt"].as<double>();
 
   param.use_static_init = config["odom"]["use_static_init"].as<bool>();
   param.init_bias_acc =

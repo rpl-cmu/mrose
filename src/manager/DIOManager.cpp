@@ -23,6 +23,10 @@ DIOManager::DIOManager(
 
   // optimizer init
   gtsam::ISAM2Params parameters;
+  parameters.relinearizeThreshold = 0.01;
+  parameters.relinearizeSkip = 1;
+  // Cholesky throws an indeterminate system error on the initial bias.
+  parameters.factorization = gtsam::ISAM2Params::QR;
   smoother = std::make_unique<ControledSmoother>(params.lag, parameters,
                                                  params.two_d_only);
   marginalizationPoseModel =
@@ -62,9 +66,11 @@ void DIOManager::graph_init(const Eigen::Quaterniond &rotation,
   prop_state = prev_state;
   prev_bias = prior_imu_bias;
 
-  auto pose_noise_model = gtsam::noiseModel::Constrained::All(6);
-  auto velocity_noise_model = gtsam::noiseModel::Constrained::All(3);
-  auto bias_noise_model = gtsam::noiseModel::Constrained::All(6);
+  auto pose_noise_model =
+      gtsam::noiseModel::Isotropic::Sigma(6, 1e-3); // rad, m
+  auto velocity_noise_model =
+      gtsam::noiseModel::Isotropic::Sigma(3, 1e-3); // m/s
+  auto bias_noise_model = gtsam::noiseModel::Isotropic::Sigma(6, 1e-3);
 
   // Add all prior
   graph = std::make_unique<gtsam::NonlinearFactorGraph>();
@@ -106,11 +112,11 @@ void DIOManager::update() {
     imu_size++;
   }
 
-  // interpolate a boundary IMU sample at the radar timestamp, regardless of
-  // whether any raw samples were consumed above -- deltaTij() must reflect
-  // the true elapsed time up to radar_stamp so the keyframe-reuse threshold
-  // below is accurate.
-  if (!imu_que.empty()) {
+  // Interpolate a boundary IMU sample at the radar timestamp. With a time
+  // threshold this is always needed, so that deltaTij() is the true elapsed
+  // time.
+  const bool use_min_dt = params.min_keyframe_dt > 0;
+  if (!imu_que.empty() && (imu_size > 0 || use_min_dt)) {
     auto next_imu = imu_que.front();
     rplrio::IMU interp;
 
@@ -130,12 +136,14 @@ void DIOManager::update() {
   logger_->info("radar queue size: {}", radar_que.size());
   logger_->info("imu integrated: {}", imu_size);
 
-  // close to previous key frame: reuse the current pose/velocity keys
-  // instead of spawning new ones, until enough IMU time has accumulated.
-  if (preintegrated->deltaTij() >= params.min_keyframe_dt) {
+  // Close to the previous keyframe: add the radar factor to the current keys
+  // instead of creating new ones.
+  const bool new_keyframe =
+      use_min_dt ? preintegrated->deltaTij() >= params.min_keyframe_dt
+                 : imu_size > 0;
+  if (new_keyframe)
     step++;
-  }
-  auto keyframe = optimize(*radar_msg, *last_imu);
+  auto keyframe = optimize(*radar_msg, *last_imu, new_keyframe);
   latest_states.emplace_back(keyframe);
 
   logger_->info("step: {}, time: {:.6f}", step + 1, radar_stamp);
@@ -144,10 +152,10 @@ void DIOManager::update() {
   update();
 }
 
-std::shared_ptr<rplrio::Keyframe> DIOManager::optimize(const Radar &radar,
-                                                       const IMU &imu) {
+std::shared_ptr<rplrio::Keyframe>
+DIOManager::optimize(const Radar &radar, const IMU &imu, bool new_keyframe) {
   double current_t = radar.stamp;
-  bool new_keyframe = preintegrated->deltaTij() >= params.min_keyframe_dt;
+  const bool use_min_dt = params.min_keyframe_dt > 0;
 
   // combined IMU factor
   // ---------------------------------------------------------------------------
@@ -164,7 +172,7 @@ std::shared_ptr<rplrio::Keyframe> DIOManager::optimize(const Radar &radar,
     initial_values.insert(X(step), prop_state.pose());
     initial_values.insert(V(step), prop_state.v());
     initial_values.insert(B(step), prev_bias);
-  } else {
+  } else if (use_min_dt) {
     // No new key this round -- still refresh the predicted state (used as
     // the radar velocity estimator's initial guess below) from the
     // still-accumulating preintegration.
@@ -174,9 +182,11 @@ std::shared_ptr<rplrio::Keyframe> DIOManager::optimize(const Radar &radar,
   // Bump the timestamp of whichever keys this frame references so the
   // lag-window smoother doesn't marginalize them out while still being
   // actively observed.
-  key_timestamps[X(step)] = current_t;
-  key_timestamps[V(step)] = current_t;
-  key_timestamps[B(step)] = current_t;
+  if (new_keyframe || use_min_dt) {
+    key_timestamps[X(step)] = current_t;
+    key_timestamps[V(step)] = current_t;
+    key_timestamps[B(step)] = current_t;
+  }
 
   // ------------------------------------------------------------------------------------
   gtsam::Vector3 measured_v;
@@ -241,12 +251,12 @@ std::shared_ptr<rplrio::Keyframe> DIOManager::optimize(const Radar &radar,
   // call, since a radar factor was just added to it regardless of branch.
   auto opt_x = smoother->calculateEstimate<gtsam::Pose3>(X(step));
   auto opt_v = smoother->calculateEstimate<gtsam::Vector3>(V(step));
-  auto opt_b = smoother->calculateEstimate<gtsam::imuBias::ConstantBias>(B(step));
+  auto opt_b =
+      smoother->calculateEstimate<gtsam::imuBias::ConstantBias>(B(step));
 
-  // Only fold the estimate back into the preintegration base and reset it
-  // when the preintegration was actually consumed into a CombinedImuFactor
-  // this round -- otherwise keep accumulating across this reused key.
-  if (new_keyframe) {
+  // Reset the preintegration once it was consumed by an IMU factor. A reused
+  // key keeps accumulating when a time threshold is set.
+  if (new_keyframe || !use_min_dt) {
     prev_state = gtsam::NavState(opt_x, opt_v);
     prev_bias = opt_b;
     preintegrated->resetIntegrationAndSetBias(prev_bias);
