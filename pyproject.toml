@@ -7,16 +7,24 @@ name = "mrose"
 version = "0.1.0"
 description = "MROSE Python interface"
 readme = "README.md"
+license = { text = "CC-BY-NC-SA-4.0" }
 requires-python = ">=3.8"
 authors = [{ name = "Ray", email = "juiteh@andrew.cmu.edu" }]
 dependencies = ["numpy", "pyyaml"]
 
 [tool.scikit-build]
 wheel.packages = ["python/mrose"]
-build-dir = "build"
-editable.rebuild = true
+build-dir = ".pixi/build/python"
 
 [tool.scikit-build.cmake]
 source-dir = "src"
 version = ">=3.22"
 args = ["-DBUILD_PYTHON_BINDINGS=ON"]
+
+# Rebuild when the sources change.
+[tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "src/**/*.{cpp,hpp,txt}" },
+  { file = "python/**/*.{cpp,txt}" },
+]
