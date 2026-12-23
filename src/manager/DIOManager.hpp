@@ -27,6 +27,7 @@ private:
   std::shared_ptr<spdlog::logger> logger_;
 
   double pre_imu_t = 0;
+  double pre_radar_t = 0;
   int step = 0;
   int imu_count = 0;
   bool correct_now = false;
@@ -61,8 +62,7 @@ private:
                   const Eigen::Vector3d &bias_gyro, const double &stamp);
   void update();
 
-  std::shared_ptr<Keyframe> optimize(const Radar &radar, const IMU &imu,
-                                     bool new_keyframe);
+  std::shared_ptr<Keyframe> optimize(const Radar &radar, const IMU &imu);
 
 public:
   DIOManager(rplrio::Params params,

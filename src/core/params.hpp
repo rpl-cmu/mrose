@@ -32,9 +32,6 @@ struct RadarParams {
 struct Params {
   // odom
   double lag;
-  // Minimum IMU time (s) between keyframes. 0: new keyframe for every radar
-  // frame that has new IMU samples.
-  double min_keyframe_dt = 0.0;
   bool bv_use_huber;
   double bv_huber_k;
   Eigen::VectorXd marginalization_sigma;

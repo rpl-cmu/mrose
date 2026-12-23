@@ -57,7 +57,6 @@ NB_MODULE(_core, m) {
   nb::class_<rplrio::Params>(m, "Params")
       .def(nb::init<>())
       .def_rw("lag", &rplrio::Params::lag)
-      .def_rw("min_keyframe_dt", &rplrio::Params::min_keyframe_dt)
       .def_rw("bv_use_huber", &rplrio::Params::bv_use_huber)
       .def_rw("bv_huber_k", &rplrio::Params::bv_huber_k)
       .def_rw("marginalization_sigma", &rplrio::Params::marginalization_sigma)
