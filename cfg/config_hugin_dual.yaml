@@ -9,6 +9,7 @@ imu0:
   gyroscope_noise_density: 3.581400308085914e-05
   gyroscope_random_walk: 1.1036348379504944e-06
   gravity: 9.80126
+  bias_integration_cov: 1.0e-5 # added to the accelerometer and gyroscope noise covariances
 
 radar_1:
   T_r_i:

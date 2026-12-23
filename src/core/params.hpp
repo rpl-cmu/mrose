@@ -56,6 +56,9 @@ struct Params {
   double gyro_noise;
   double gyro_rw;
   double gravity;
+  // Bias uncertainty during preintegration, added to the accelerometer and
+  // gyroscope noise covariances.
+  double bias_integration_cov = 1e-5;
 
   // radar
   double doppler_inlier_thresh;

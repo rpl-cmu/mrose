@@ -1,7 +1,7 @@
 schema_version: 1
 
 context:
-  version: "4.3a0"
+  version: "4.3.0"
 
 package:
   name: gtsam
@@ -9,7 +9,7 @@ package:
 
 source:
   url: https://github.com/borglab/gtsam/archive/refs/tags/${{ version }}.tar.gz
-  sha256: 5f821d3d306dc36730e2b71a78b3dd849e3e3a4cae725121cd6a9d151b894d21
+  sha256: 4539afcd47d336864deb8399e0a9a5c283a638f605892c942ec46f3541fd4fb0
 
 build:
   number: 0
@@ -34,6 +34,8 @@ build:
       -DGTSAM_ROT3_EXPMAP=ON
     - cmake --build build --parallel ${CPU_COUNT}
     - cmake --install build
+    # The exported targets hold the build sysroot's absolute path to libm.
+    - sed -i 's#"[^"]*/libm\.so"#"m"#' $PREFIX/lib/cmake/GTSAM/GTSAM-exports.cmake
 
 requirements:
   build:
@@ -56,6 +58,7 @@ tests:
       - test -f $PREFIX/lib/libgtsam.so
       - test -f $PREFIX/lib/cmake/GTSAM/GTSAMConfig.cmake
       - test -f $PREFIX/include/gtsam/config.h
+      - "! grep -q 'libm\\.so' $PREFIX/lib/cmake/GTSAM/GTSAM-exports.cmake"
 
 about:
   homepage: https://gtsam.org

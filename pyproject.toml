@@ -14,8 +14,17 @@ dependencies = ["numpy", "pyyaml"]
 
 [tool.scikit-build]
 wheel.packages = ["python/mrose"]
+build-dir = ".pixi/build/python"
 
 [tool.scikit-build.cmake]
 source-dir = "src"
 version = ">=3.22"
 args = ["-DBUILD_PYTHON_BINDINGS=ON"]
+
+# Rebuild when the sources change.
+[tool.uv]
+cache-keys = [
+  { file = "pyproject.toml" },
+  { file = "src/**/*.{cpp,hpp,txt}" },
+  { file = "python/**/*.{cpp,txt}" },
+]

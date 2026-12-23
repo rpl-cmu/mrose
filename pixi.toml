@@ -1,5 +1,5 @@
 [workspace]
-name = "rpl_rio"
+name = "mrose"
 version = "0.1.0"
 description = "Radar-Inertial Odometry"
 channels = ["conda-forge"]
@@ -10,6 +10,8 @@ preview = ["pixi-build"]
 python = ">=3.12,<3.13"
 cmake = ">=3.22"
 ninja = "*"
+c-compiler = "*"
+cxx-compiler = "*"
 eigen = "3.4.*"
 tbb-devel = "*"
 ceres-solver = "*"
@@ -24,7 +26,7 @@ scikit-build-core = ">=0.10.0"
 nanobind = ">=2.4.0"
 numpy = "*"
 pyyaml = "*"
-# GTSAM 4.3a0, built from source via the rattler-build recipe in third_party/gtsam
+# GTSAM 4.3.0, built from source via the rattler-build recipe in third_party/gtsam
 gtsam = { path = "third_party/gtsam" }
 
 # The mrose package itself: built (C++ core + bindings) and installed in editable

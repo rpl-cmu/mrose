@@ -25,7 +25,11 @@ DIOManager::DIOManager(
   gtsam::ISAM2Params parameters;
   parameters.relinearizeThreshold = 0.01;
   parameters.relinearizeSkip = 1;
-  smootherISAM2 = std::make_unique<ControledSmoother>(params.lag, parameters, params.two_d_only);
+  parameters.factorization = gtsam::ISAM2Params::QR;
+  smoother = std::make_unique<ControledSmoother>(params.lag, parameters,
+                                                 params.two_d_only);
+  marginalizationPoseModel =
+      gtsam::noiseModel::Diagonal::Sigmas(params.marginalization_sigma);
 
   // imu init
   if (params.use_static_init) {
@@ -62,10 +66,8 @@ void DIOManager::graph_init(const Eigen::Quaterniond &rotation,
   prop_state = prev_state;
   prev_bias = prior_imu_bias;
 
-  // prior noise model
-  auto pose_noise_model = gtsam::noiseModel::Diagonal::Sigmas(
-      (gtsam::Vector(6) << 1e-3, 1e-3, 1e-3, 1e-3, 1e-3, 1e-3)
-          .finished()); // rad,rad,rad,m, m, m
+  auto pose_noise_model =
+      gtsam::noiseModel::Isotropic::Sigma(6, 1e-3); // rad, m
   auto velocity_noise_model =
       gtsam::noiseModel::Isotropic::Sigma(3, 1e-3); // m/s
   auto bias_noise_model = gtsam::noiseModel::Isotropic::Sigma(6, 1e-3);
@@ -76,20 +78,15 @@ void DIOManager::graph_init(const Eigen::Quaterniond &rotation,
   graph->addPrior(V(0), prior_velocity, velocity_noise_model);
   graph->addPrior(B(0), prior_imu_bias, bias_noise_model);
 
-  // set marginalization model
-  marginalizationPoseModel =
-      gtsam::noiseModel::Diagonal::Sigmas(params.marginalization_sigma);
-
+  pre_radar_t = stamp;
   initialized = true;
 }
 
 void DIOManager::update() {
-  // remove out of date radar measurements
-  while (!radar_que.empty() && radar_que.front()->stamp < pre_imu_t - 1e-6) {
-    logger_->debug("out of date: {}, {:.6f}", radar_que.front()->frame_id,
-                   radar_que.front()->stamp);
-    logger_->debug("imu front {:.6f}, pre: {:.6f}", imu_que.front()->stamp,
-                   pre_imu_t);
+  // Drop radar frames whose timestamps do not strictly increase.
+  while (!radar_que.empty() && radar_que.front()->stamp <= pre_radar_t) {
+    logger_->debug("drop out of order radar frame: {}, {:.6f}",
+                   radar_que.front()->frame_id, radar_que.front()->stamp);
     radar_que.pop_front();
   }
 
@@ -100,6 +97,7 @@ void DIOManager::update() {
 
   auto radar_msg = radar_que.front();
   double radar_stamp = radar_msg->stamp;
+  pre_radar_t = radar_stamp;
   radar_que.pop_front();
 
   // integrate imu measurements
@@ -114,37 +112,29 @@ void DIOManager::update() {
     imu_size++;
   }
 
+  // interpolate a boundary IMU sample at the radar timestamp
+  if (!imu_que.empty() && imu_size > 0) {
+    auto next_imu = imu_que.front();
+    rplrio::IMU interp;
+
+    bool interp_success =
+        rplrio::IMU::interpolate(interp, radar_stamp, *last_imu, *next_imu);
+    if (interp_success) {
+      preintegrated->integrateMeasurement(interp.acc, interp.gyro,
+                                          interp.stamp - pre_imu_t);
+      pre_imu_t = interp.stamp;
+      *last_imu = interp;
+    }
+  }
+
   logger_->info("------------------------------");
   logger_->info("key frame {}", radar_msg->frame_id);
   logger_->info("imu queue size: {}", imu_que.size());
   logger_->info("radar queue size: {}", radar_que.size());
   logger_->info("imu integrated: {}", imu_size);
 
-  // close to previous key frame
-  if (imu_size == 0) {
-    logger_->debug("only add radar.");
-    auto keyframe = optimize(*radar_msg, *last_imu);
-    latest_states.emplace_back(keyframe);
-  } else { // new key frame
-
-    if (!imu_que.empty()) {
-      auto next_imu = imu_que.front();
-      rplrio::IMU interp;
-
-      bool interp_success =
-          rplrio::IMU::interpolate(interp, radar_stamp, *last_imu, *next_imu);
-      if (interp_success) {
-        preintegrated->integrateMeasurement(interp.acc, interp.gyro,
-                                            interp.stamp - pre_imu_t);
-        pre_imu_t = interp.stamp;
-        *last_imu = interp;
-      }
-    }
-
-    step++;
-    auto keyframe = optimize(*radar_msg, *last_imu);
-    latest_states.emplace_back(keyframe);
-  }
+  auto keyframe = optimize(*radar_msg, *last_imu);
+  latest_states.emplace_back(keyframe);
 
   logger_->info("step: {}, time: {:.6f}", step + 1, radar_stamp);
 
@@ -156,9 +146,11 @@ std::shared_ptr<rplrio::Keyframe> DIOManager::optimize(const Radar &radar,
                                                        const IMU &imu) {
   double current_t = radar.stamp;
 
-  // combined IMU factor
+  // New keyframe with a combined IMU factor. Without new IMU data, the radar
+  // factor is added to the current keyframe.
   // ---------------------------------------------------------------------------
   if (preintegrated->deltaTij() > 1e-6) {
+    step++;
     auto preint_imu_combined =
         dynamic_cast<const gtsam::PreintegratedCombinedMeasurements &>(
             *preintegrated);
@@ -228,26 +220,26 @@ std::shared_ptr<rplrio::Keyframe> DIOManager::optimize(const Radar &radar,
 
   // optimize
   // ----------------------------------------------------------------------------
-  smootherISAM2->update(*graph, initial_values, key_timestamps,
-                        marginalizationPoseModel);
+  smoother->update(*graph, initial_values, key_timestamps,
+                   marginalizationPoseModel);
 
   graph->resize(0);
   initial_values.clear();
   key_timestamps.clear();
 
   //-----------------------------------------------------------------------------
-  // Overwrite the beginning of the preintegration for the next step.
-  auto opt_x = smootherISAM2->calculateEstimate<gtsam::Pose3>(X(step));
-  auto opt_v = smootherISAM2->calculateEstimate<gtsam::Vector3>(V(step));
+  // Restart the preintegration from the optimized state.
+  auto opt_x = smoother->calculateEstimate<gtsam::Pose3>(X(step));
+  auto opt_v = smoother->calculateEstimate<gtsam::Vector3>(V(step));
 
   prev_state = gtsam::NavState(opt_x, opt_v);
   prev_bias =
-      smootherISAM2->calculateEstimate<gtsam::imuBias::ConstantBias>(B(step));
+      smoother->calculateEstimate<gtsam::imuBias::ConstantBias>(B(step));
   preintegrated->resetIntegrationAndSetBias(prev_bias);
 
-  gtsam::Matrix x_cov = smootherISAM2->marginalCovariance(X(step));
-  gtsam::Matrix v_cov = smootherISAM2->marginalCovariance(V(step));
-  gtsam::Matrix b_cov = smootherISAM2->marginalCovariance(B(step));
+  gtsam::Matrix x_cov = smoother->marginalCovariance(X(step));
+  gtsam::Matrix v_cov = smoother->marginalCovariance(V(step));
+  gtsam::Matrix b_cov = smoother->marginalCovariance(B(step));
   auto v_err = rfac.evaluateError(opt_v, opt_x, prev_bias, {}, {}, {});
 
   // key frame information

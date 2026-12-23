@@ -11,7 +11,7 @@ C++ library and Python package for radar-inertial odometry.
 - TBB
 - Ceres-Solver 2.2
 - yaml-cpp, fmt, spdlog
-- [GTSAM 4.3a0](https://github.com/borglab/gtsam/tree/4.3a0)
+- [GTSAM 4.3.0](https://github.com/borglab/gtsam/tree/4.3.0)
 
 **Python package** (additional):
 - Python >= 3.12
@@ -22,7 +22,7 @@ C++ library and Python package for radar-inertial odometry.
 
 ### Using pixi (recommended)
 
-[pixi](https://pixi.sh) resolves all C++ and Python dependencies automatically. The project is pinned to the GTSAM 4.3a0 tag, which pixi builds from source using the recipe in `third_party/gtsam/`. This happens once, on the first `pixi install`, and takes several minutes; later installs reuse the cached package.
+[pixi](https://pixi.sh) resolves all C++ and Python dependencies automatically. The project is pinned to the GTSAM 4.3.0 tag, which pixi builds from source using the recipe in `third_party/gtsam/`. This happens once, on the first `pixi install`, and takes several minutes; later installs reuse the cached package.
 
 Install pixi:
 
@@ -46,7 +46,7 @@ pixi reinstall mrose
 
 ### Manual
 
-Install the dependencies above. GTSAM 4.3a0 must be built from source and installed to your prefix; the CMake flags we use are listed in `third_party/gtsam/recipe.yaml`. Then:
+Install the dependencies above. GTSAM 4.3.0 must be built from source and installed to your prefix; the CMake flags we use are listed in `third_party/gtsam/recipe.yaml`. Then:
 
 **C++ library:**
 ```bash
