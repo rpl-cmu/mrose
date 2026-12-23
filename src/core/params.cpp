@@ -102,6 +102,19 @@ Params get_params(const std::string &cfg_path) {
                             config["odom"]["init_bias_gyro"][1].as<double>(),
                             config["odom"]["init_bias_gyro"][2].as<double>())
           : Eigen::Vector3d::Zero();
+  // optional initial state for use_static_init: false
+  if (config["odom"]["init_rotation"]) { // quaternion [w, x, y, z]
+    auto q = config["odom"]["init_rotation"];
+    param.init_rotation =
+        Eigen::Quaterniond(q[0].as<double>(), q[1].as<double>(),
+                           q[2].as<double>(), q[3].as<double>())
+            .normalized();
+  }
+  if (config["odom"]["init_velocity"]) {
+    auto v = config["odom"]["init_velocity"];
+    param.init_velocity = Eigen::Vector3d(
+        v[0].as<double>(), v[1].as<double>(), v[2].as<double>());
+  }
   param.doppler_inlier_thresh =
       config["odom"]["doppler_inlier_thresh"].as<double>();
   param.init_window = config["odom"]["static_init_window"].as<double>();

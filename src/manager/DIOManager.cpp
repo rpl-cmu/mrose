@@ -41,6 +41,7 @@ DIOManager::DIOManager(
 }
 
 void DIOManager::graph_init(const Eigen::Quaterniond &rotation,
+                            const Eigen::Vector3d &velocity,
                             const Eigen::Vector3d &bias_acc,
                             const Eigen::Vector3d &bias_gyro,
                             const double &stamp) {
@@ -48,7 +49,7 @@ void DIOManager::graph_init(const Eigen::Quaterniond &rotation,
   gtsam::Pose3 prior_pose(gtsam::Rot3::Quaternion(rotation.w(), rotation.x(),
                                                   rotation.y(), rotation.z()),
                           gtsam::Point3(0, 0, 0));
-  gtsam::Vector3 prior_velocity(0, 0, 0);
+  gtsam::Vector3 prior_velocity(velocity);
   gtsam::imuBias::ConstantBias prior_imu_bias(bias_acc, bias_gyro);
   preintegrated = std::make_shared<gtsam::PreintegratedCombinedMeasurements>(
       rplrio::imuParams(params), prior_imu_bias);
@@ -296,7 +297,7 @@ void DIOManager::feed_imu(std::shared_ptr<IMU> imu_data) {
       Eigen::Quaterniond init_r = initializer->get_rotation();
 
       pre_imu_t = initializer->get_first_stamp();
-      graph_init(init_r, bias_a, bias_g, pre_imu_t);
+      graph_init(init_r, Eigen::Vector3d::Zero(), bias_a, bias_g, pre_imu_t);
       imu_que = initializer->get_imu_queue();
       last_imu = imu_que.front();
       auto rot_mat = init_r.toRotationMatrix();
@@ -317,10 +318,10 @@ void DIOManager::feed_imu(std::shared_ptr<IMU> imu_data) {
   } else if (!params.use_static_init && !initialized) {
     Eigen::Vector3d bias_a = params.init_bias_acc;
     Eigen::Vector3d bias_g = params.init_bias_gyro;
-    Eigen::Quaterniond init_r = Eigen::Quaterniond::Identity();
+    Eigen::Quaterniond init_r = params.init_rotation;
 
     pre_imu_t = imu_data->stamp;
-    graph_init(init_r, bias_a, bias_g, pre_imu_t);
+    graph_init(init_r, params.init_velocity, bias_a, bias_g, pre_imu_t);
 
   } else {
     imu_que.emplace_back(imu_data);

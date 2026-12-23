@@ -56,6 +56,7 @@ private:
   std::unique_ptr<gtsam::NonlinearFactorGraph> graph;
 
   void graph_init(const Eigen::Quaterniond &rotation,
+                  const Eigen::Vector3d &velocity,
                   const Eigen::Vector3d &bias_acc,
                   const Eigen::Vector3d &bias_gyro, const double &stamp);
   void update();
