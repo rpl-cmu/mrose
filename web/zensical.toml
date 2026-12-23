@@ -1,0 +1,63 @@
+[project]
+site_name = "MROSE"
+site_description = "Multi-radar inertial odometry for 3D state estimation using mmWave imaging radar."
+site_url = "https://rpl-cmu.github.io/mrose/"
+repo_url = "https://github.com/rpl-cmu/mrose"
+repo_name = "rpl-cmu/mrose"
+
+# A single landing page.
+nav = [
+  { "Home" = "index.md" },
+]
+
+watch = ["docs", "overrides"]
+
+extra_css = [
+  "stylesheets/brand.css",
+  "stylesheets/footer.css",
+  "stylesheets/landing.css",
+]
+
+[project.theme]
+variant = "classic"
+custom_dir = "overrides"
+favicon = "icon.svg"
+features = [
+  "content.code.copy",
+]
+
+[project.theme.icon]
+logo = "material/radar"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "material/brightness-auto"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "material/weather-sunny"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "material/weather-night"
+toggle.name = "Switch to system preference"
+
+# Search would only index this one page.
+[project.plugins.search]
+enabled = false
+
+[project.markdown_extensions]
+toc.permalink = true
+attr_list = {}
+md_in_html = {}
+pymdownx.highlight = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true

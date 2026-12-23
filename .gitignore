@@ -5,3 +5,6 @@ build/
 .pixi/
 data/
 .ruff_cache/
+/web/site/
+/web/.cache/
+.venv/

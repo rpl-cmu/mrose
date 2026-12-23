@@ -1,0 +1,15 @@
+{#- Landing page: the hero, from the page's `hero` front matter, under the
+    tabs; then the page body. -#}
+{% extends "main.html" %}
+
+{% block tabs %}
+  {{ super() }}
+  {% set hero = page.meta.hero %}
+  {% if hero %}
+    {% include "partials/home/hero.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {{ page.content }}
+{% endblock %}

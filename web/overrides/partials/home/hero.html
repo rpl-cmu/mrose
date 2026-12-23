@@ -1,0 +1,65 @@
+{#- Landing page hero, from the page's `hero` front matter: title, tagline,
+    background video, authors (numbered against `affiliations`), venue and
+    buttons. A button without a `link` is shown greyed out, as not yet
+    available. -#}
+<section class="ts-hero" data-md-color-scheme="slate">
+  {% if hero.video %}
+    {#- Not loaded on narrow screens or with reduced motion; the still image
+        from landing.css shows instead. -#}
+    <video class="ts-hero__video" autoplay muted loop playsinline
+      disablepictureinpicture aria-hidden="true" tabindex="-1">
+      <source src="{{ hero.video | url }}" type="video/mp4"
+        media="(min-width: 45em) and (prefers-reduced-motion: no-preference)">
+    </video>
+  {% endif %}
+  <div class="ts-hero__inner md-grid md-typeset">
+    <h1 class="ts-hero__title">{{ hero.title | d(config.site_name) }}</h1>
+    {% if hero.tagline %}
+      <p class="ts-hero__tagline">{{ hero.tagline }}</p>
+    {% endif %}
+    {% if hero.authors %}
+      <p class="ts-hero__authors">
+        {% for author in hero.authors %}
+          <span class="ts-hero__author">
+            {%- if author.link -%}
+              <a href="{{ author.link }}">{{ author.name }}</a>
+            {%- else -%}
+              {{ author.name }}
+            {%- endif -%}
+            {%- if author.affiliation -%}
+              <sup>{{ author.affiliation }}</sup>
+            {%- endif -%}
+            {%- if not loop.last %},{% endif -%}
+          </span>
+        {% endfor %}
+      </p>
+    {% endif %}
+    {% if hero.affiliations or hero.venue %}
+      <p class="ts-hero__meta">
+        {% for affiliation in hero.affiliations %}
+          <span><sup>{{ loop.index }}</sup>{{ affiliation }}</span>
+        {% endfor %}
+        {% if hero.venue %}
+          <span class="ts-hero__venue">{{ hero.venue }}</span>
+        {% endif %}
+      </p>
+    {% endif %}
+    {% if hero.buttons %}
+      <div class="ts-hero__buttons">
+        {% for button in hero.buttons %}
+          {% if button.link %}
+            <a href="{{ button.link }}" class="md-button
+              {%- if button.primary %} md-button--primary{% endif %}">
+              {{- button.text -}}
+            </a>
+          {% else %}
+            <span class="md-button ts-hero__button--soon" aria-disabled="true"
+              title="Coming soon">
+              {{- button.text -}}
+            </span>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>

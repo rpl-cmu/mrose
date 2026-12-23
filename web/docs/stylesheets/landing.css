@@ -1,0 +1,181 @@
+/* Hero (overrides/partials/home/hero.html): white type over a video, or a
+   still image, faded into navy. */
+.ts-hero {
+  position: relative;
+  overflow: hidden;
+  color: var(--cmu-white);
+  background: var(--mr-navy--dark) url("../images/hero.jpg") right center / cover;
+}
+
+/* On the right, clear of the text. A smaller width zooms the clip out; the
+   fade below must stay solid up to its left edge. */
+.ts-hero__video {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 60%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+/* The fades: one from the text side, one over the clip's bright horizon. */
+.ts-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(3, 35, 75) 40%,
+      rgba(3, 35, 75, 0.4) 60%,
+      rgba(3, 35, 75, 0.1)
+    ),
+    linear-gradient(rgba(3, 35, 75, 0.9), rgba(3, 35, 75, 0) 45%);
+}
+
+.ts-hero__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(18rem, 45vh, 30rem);
+  padding: 3rem 0.8rem;
+}
+
+.ts-hero .ts-hero__title {
+  margin: 0 0 0.6rem;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: inherit;
+}
+
+.ts-hero .ts-hero__tagline {
+  max-width: 34rem;
+  margin: 0 0 1.2rem;
+  font-size: clamp(0.85rem, 1.6vw, 1.05rem);
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.ts-hero .ts-hero__authors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.7rem;
+  margin: 0 0 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.ts-hero .ts-hero__authors a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-underline-offset: 0.15em;
+  transition: text-decoration-color 125ms;
+}
+
+.ts-hero .ts-hero__authors a:hover,
+.ts-hero .ts-hero__authors a:focus-visible {
+  text-decoration-color: var(--cmu-white);
+}
+
+.ts-hero .ts-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  margin: 0 0 1.4rem;
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+.ts-hero sup {
+  margin: 0 0.05rem;
+  font-size: 0.7em;
+}
+
+/* The venue goes on a line of its own, under the affiliations. */
+.ts-hero__venue {
+  flex-basis: 100%;
+  margin-top: 0.3rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.ts-hero__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.ts-hero .md-button {
+  margin: 0;
+  color: var(--cmu-white);
+  border-color: var(--cmu-white);
+}
+
+.ts-hero .md-button--primary {
+  color: var(--mr-navy);
+  background-color: var(--cmu-white);
+}
+
+.ts-hero a.md-button:hover,
+.ts-hero a.md-button:focus {
+  color: var(--cmu-white);
+  background-color: var(--cmu-teal-thread);
+  border-color: var(--cmu-teal-thread);
+}
+
+/* A button with no link yet. */
+.ts-hero .ts-hero__button--soon {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Sections are headings in the page body (docs/index.md); the first sits
+   right under the hero. */
+.md-content__inner > h2:first-of-type {
+  margin-top: 0;
+}
+
+/* Code blocks marked `.ts-wrap` (e.g. a plain-text citation) wrap long
+   lines instead of scrolling. */
+.ts-wrap code {
+  white-space: pre-wrap;
+}
+
+/* The embedded video. */
+.md-typeset figure.mr-video {
+  display: block;
+  width: 100%;
+  margin: 1.4rem 0 2rem;
+}
+
+.mr-video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #101720;
+  border: 0;
+  border-radius: 0.1rem;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .ts-hero::after {
+    background: rgba(3, 35, 75, 0.85);
+  }
+
+  .ts-hero__inner {
+    min-height: 0;
+    padding: 2.4rem 0.8rem;
+  }
+}
+
+@media (max-width: 44.984375em), (prefers-reduced-motion: reduce) {
+  .ts-hero__video {
+    display: none;
+  }
+}

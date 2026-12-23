@@ -1,0 +1,40 @@
+{#- The theme's partials/footer.html, with its copyright bar replaced by .ts-footer. -#}
+
+{% set footer_links = [
+  {"name": "CC BY-NC-SA 4.0", "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/"},
+] %}
+
+{% macro logo(name, alt) -%}
+  <img class="ts-footer__img"
+    src="{{ ('images/footer/' ~ name ~ '.png') | url }}" alt="{{ alt }}">
+{%- endmacro %}
+
+<footer class="md-footer">
+  <div class="ts-footer">
+    <div class="ts-footer__inner md-grid">
+      <div class="ts-footer__group">
+        <a class="ts-footer__link" href="https://www.cmu.edu/">
+          {{ logo("cmu", "Carnegie Mellon University") }}
+        </a>
+        <a class="ts-footer__link" href="https://www.ri.cmu.edu/">
+          {{ logo("ri", "Robotics Institute") }}
+        </a>
+      </div>
+      <div class="ts-footer__divider" aria-hidden="true"></div>
+      <div class="ts-footer__group">
+        <a class="ts-footer__link" href="https://rpl.ri.cmu.edu/">
+          {{ logo("rpl", "Robot Perception Lab") }}
+        </a>
+      </div>
+      <nav class="ts-footer__links" aria-label="License">
+        <ul>
+          {% for item in footer_links %}
+            <li>
+              <a class="ts-footer__text-link" href="{{ item.url }}">{{ item.name }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </div>
+  </div>
+</footer>
